@@ -1,0 +1,467 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>REST API Tester</title>
+<style>
+  * { margin: 0; padding: 0; box-sizing: border-box; }
+
+  body {
+    font-family: system-ui, sans-serif;
+    background: #f5f5f5;
+    min-height: 100vh;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    padding: 24px;
+    gap: 20px;
+  }
+
+  .card {
+    background: white;
+    border-radius: 12px;
+    box-shadow: 0 2px 12px rgba(0,0,0,0.08);
+    width: 100%;
+    max-width: 720px;
+    overflow: hidden;
+  }
+
+  .card-header {
+    padding: 16px 20px;
+    border-bottom: 1px solid #eee;
+    font-size: 0.85rem;
+    font-weight: 600;
+    color: #333;
+    display: flex;
+    align-items: center;
+    gap: 8px;
+  }
+
+  .url-text {
+    font-size: 0.72rem;
+    color: #999;
+    font-weight: 400;
+  }
+
+  .methods {
+    display: flex;
+    padding: 16px 20px 0;
+    gap: 6px;
+    flex-wrap: wrap;
+  }
+
+  .method-btn {
+    font-size: 0.72rem;
+    font-weight: 700;
+    padding: 6px 12px;
+    border-radius: 6px;
+    border: 1.5px solid;
+    cursor: pointer;
+    background: transparent;
+    transition: all 0.15s;
+    letter-spacing: 0.04em;
+  }
+
+  .method-btn[data-method="GET"]    { border-color: #16a34a; color: #16a34a; }
+  .method-btn[data-method="POST"]   { border-color: #2563eb; color: #2563eb; }
+  .method-btn[data-method="PUT"]    { border-color: #d97706; color: #d97706; }
+  .method-btn[data-method="PATCH"]  { border-color: #7c3aed; color: #7c3aed; }
+  .method-btn[data-method="DELETE"] { border-color: #dc2626; color: #dc2626; }
+
+  .method-btn[data-method="GET"].active    { background: #16a34a; color: white; }
+  .method-btn[data-method="POST"].active   { background: #2563eb; color: white; }
+  .method-btn[data-method="PUT"].active    { background: #d97706; color: white; }
+  .method-btn[data-method="PATCH"].active  { background: #7c3aed; color: white; }
+  .method-btn[data-method="DELETE"].active { background: #dc2626; color: white; }
+
+  .fields {
+    padding: 16px 20px;
+    display: flex;
+    flex-direction: column;
+    gap: 10px;
+  }
+
+  .field {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+  }
+
+  .field label {
+    font-size: 0.75rem;
+    color: #888;
+    width: 65px;
+    text-align: right;
+    flex-shrink: 0;
+  }
+
+  .field input {
+    flex: 1;
+    border: 1px solid #e0e0e0;
+    border-radius: 6px;
+    padding: 7px 10px;
+    font-size: 0.8rem;
+    color: #333;
+    outline: none;
+    transition: border-color 0.15s;
+    font-family: inherit;
+  }
+
+  .field input:focus { border-color: #aaa; }
+  .field input:disabled { background: #fafafa; color: #bbb; cursor: not-allowed; }
+
+  .send-row {
+    padding: 0 20px 16px;
+    display: flex;
+    justify-content: flex-end;
+  }
+
+  #sendBtn {
+    font-family: inherit;
+    font-size: 0.8rem;
+    font-weight: 600;
+    padding: 8px 22px;
+    border: none;
+    border-radius: 7px;
+    cursor: pointer;
+    background: #16a34a;
+    color: white;
+    transition: opacity 0.15s;
+  }
+
+  #sendBtn:hover { opacity: 0.85; }
+  #sendBtn:disabled { opacity: 0.5; cursor: not-allowed; }
+
+  .divider { height: 1px; background: #eee; }
+
+  /* STATUS */
+  .response { padding: 14px 20px; }
+
+  .response-row {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    margin-bottom: 10px;
+  }
+
+  .status-badge {
+    font-size: 0.78rem;
+    font-weight: 700;
+    padding: 4px 10px;
+    border-radius: 6px;
+    background: #f0f0f0;
+    color: #aaa;
+    min-width: 44px;
+    text-align: center;
+    transition: all 0.2s;
+  }
+
+  .status-badge.ok     { background: #dcfce7; color: #16a34a; }
+  .status-badge.create { background: #dbeafe; color: #2563eb; }
+  .status-badge.err    { background: #fee2e2; color: #dc2626; }
+
+  .status-text { font-size: 0.78rem; color: #666; }
+
+  /* SINGLE RESPONSE (non-GET) */
+  .response-body {
+    background: #f8f8f8;
+    border: 1px solid #eee;
+    border-radius: 8px;
+    padding: 12px 14px;
+    font-size: 0.75rem;
+    color: #555;
+    line-height: 1.9;
+    min-height: 60px;
+  }
+
+  .response-body .row { display: flex; gap: 6px; }
+  .response-body .key { color: #aaa; }
+  .response-body .val { color: #333; }
+  .placeholder { color: #ccc; font-style: italic; }
+
+  /* USER TABLE */
+  .table-wrap {
+    overflow-x: auto;
+  }
+
+  table {
+    width: 100%;
+    border-collapse: collapse;
+    font-size: 0.78rem;
+  }
+
+  thead tr {
+    background: #f8f8f8;
+    border-bottom: 2px solid #eee;
+  }
+
+  th {
+    padding: 10px 14px;
+    text-align: left;
+    font-size: 0.7rem;
+    font-weight: 600;
+    color: #888;
+    letter-spacing: 0.05em;
+    text-transform: uppercase;
+    white-space: nowrap;
+  }
+
+  td {
+    padding: 10px 14px;
+    border-bottom: 1px solid #f0f0f0;
+    color: #333;
+    white-space: nowrap;
+  }
+
+  tbody tr:last-child td { border-bottom: none; }
+  tbody tr:hover { background: #fafafa; }
+
+  .id-cell {
+    font-weight: 600;
+    color: #16a34a;
+    width: 36px;
+  }
+
+  .email-cell { color: #666; }
+</style>
+</head>
+<body>
+
+<div class="card">
+  <div class="card-header">
+    REST API Tester
+    <span class="url-text" id="urlDisplay">jsonplaceholder.typicode.com/users</span>
+  </div>
+
+  <div class="methods">
+    <button class="method-btn active" data-method="GET">GET</button>
+    <button class="method-btn" data-method="POST">POST</button>
+    <button class="method-btn" data-method="PUT">PUT</button>
+    <button class="method-btn" data-method="PATCH">PATCH</button>
+    <button class="method-btn" data-method="DELETE">DELETE</button>
+  </div>
+
+  <div class="fields">
+    <div class="field" id="idRow" style="display:none">
+      <label>id</label>
+      <input id="fId" type="number" value="1" min="1" max="10">
+    </div>
+    <div class="field" id="nameRow" style="display:none">
+      <label>name</label>
+      <input id="fName" value="Joie">
+    </div>
+    <div class="field" id="usernameRow" style="display:none">
+      <label>username</label>
+      <input id="fUsername" value="sample-user">
+    </div>
+    <div class="field" id="emailRow" style="display:none">
+      <label>email</label>
+      <input id="fEmail" value="joie@sample.com">
+    </div>
+    <div class="field" id="addressRow" style="display:none">
+      <label>address</label>
+      <input id="fAddress" value="Bulacan">
+    </div>
+    <p id="getNote" style="font-size:0.75rem;color:#aaa;padding: 4px 0 0 75px;">Fetches all users automatically.</p>
+  </div>
+
+  <div class="send-row">
+    <button id="sendBtn" onclick="sendRequest()">Send</button>
+  </div>
+
+  <div class="divider"></div>
+
+  <div class="response">
+    <div class="response-row">
+      <span class="status-badge" id="statusBadge">—</span>
+      <span class="status-text" id="statusText">Waiting for request</span>
+    </div>
+    <!-- Single record response (POST/PUT/PATCH/DELETE) -->
+    <div class="response-body" id="responseBody" style="display:none">
+      <span class="placeholder">Response will appear here...</span>
+    </div>
+  </div>
+
+  <!-- User table (GET only) -->
+  <div class="table-wrap" id="tableWrap" style="display:none">
+    <table>
+      <thead>
+        <tr>
+          <th>ID</th>
+          <th>Name</th>
+          <th>Username</th>
+          <th>Email</th>
+          <th>City</th>
+        </tr>
+      </thead>
+      <tbody id="userTableBody"></tbody>
+    </table>
+  </div>
+</div>
+
+<script>
+  const BASE = 'https://jsonplaceholder.typicode.com';
+  let method = 'GET';
+
+  const STATUS_MSG = {
+    200: 'OK', 201: 'Created — Successfully Added',
+    204: 'No Content', 404: 'Not Found', 500: 'Server Error'
+  };
+
+  const COLORS = { GET:'#16a34a', POST:'#2563eb', PUT:'#d97706', PATCH:'#7c3aed', DELETE:'#dc2626' };
+
+  const bodyFieldRows = ['idRow','nameRow','usernameRow','emailRow','addressRow'];
+
+  function updateUI() {
+    const isGET = method === 'GET';
+    const needsBody = !['GET','DELETE'].includes(method);
+    const needsId = !['GET','POST'].includes(method) || method === 'DELETE';
+
+    // Show/hide field rows
+    document.getElementById('getNote').style.display = isGET ? 'block' : 'none';
+    document.getElementById('idRow').style.display = isGET ? 'none' : 'flex';
+    ['nameRow','usernameRow','emailRow','addressRow'].forEach(id => {
+      document.getElementById(id).style.display = (isGET || method === 'DELETE') ? 'none' : 'flex';
+    });
+    if (method === 'DELETE') document.getElementById('idRow').style.display = 'flex';
+
+    // Disable inputs for non-body methods
+    ['fName','fUsername','fEmail','fAddress'].forEach(id => {
+      document.getElementById(id).disabled = !needsBody;
+    });
+
+    // URL
+    if (isGET) {
+      document.getElementById('urlDisplay').textContent = 'jsonplaceholder.typicode.com/users';
+    } else if (method === 'POST') {
+      document.getElementById('urlDisplay').textContent = 'jsonplaceholder.typicode.com/users';
+    } else {
+      const id = document.getElementById('fId').value || '1';
+      document.getElementById('urlDisplay').textContent = `jsonplaceholder.typicode.com/users/${id}`;
+    }
+
+    document.getElementById('sendBtn').style.background = COLORS[method];
+
+    // Hide both response areas on method change
+    document.getElementById('responseBody').style.display = 'none';
+    document.getElementById('tableWrap').style.display = 'none';
+  }
+
+  document.querySelectorAll('.method-btn').forEach(btn => {
+    btn.addEventListener('click', () => {
+      document.querySelectorAll('.method-btn').forEach(b => b.classList.remove('active'));
+      btn.classList.add('active');
+      method = btn.dataset.method;
+      updateUI();
+    });
+  });
+
+  document.getElementById('fId').addEventListener('input', () => {
+    if (!['GET','POST'].includes(method)) {
+      document.getElementById('urlDisplay').textContent =
+        `jsonplaceholder.typicode.com/users/${document.getElementById('fId').value || '1'}`;
+    }
+  });
+
+  async function sendRequest() {
+    const id = document.getElementById('fId').value || '1';
+    let url;
+    if (method === 'GET') url = `${BASE}/users`;
+    else if (method === 'POST') url = `${BASE}/users`;
+    else url = `${BASE}/users/${id}`;
+
+    const opts = { method, headers: { 'Content-Type': 'application/json' } };
+    if (!['GET','DELETE'].includes(method)) {
+      opts.body = JSON.stringify({
+        id: +id,
+        name: document.getElementById('fName').value,
+        username: document.getElementById('fUsername').value,
+        email: document.getElementById('fEmail').value,
+        address: { city: document.getElementById('fAddress').value }
+      });
+    }
+
+    const btn = document.getElementById('sendBtn');
+    btn.disabled = true; btn.textContent = '...';
+
+    let status, data;
+    try {
+      const res = await fetch(url, opts);
+      status = res.status;
+      try { data = await res.json(); } catch { data = null; }
+    } catch { status = 0; data = null; }
+
+    btn.disabled = false; btn.textContent = 'Send';
+
+    // Status
+    const badge = document.getElementById('statusBadge');
+    badge.textContent = status || 'ERR';
+    badge.className = 'status-badge ' + (status === 201 ? 'create' : status >= 200 && status < 300 ? 'ok' : 'err');
+    document.getElementById('statusText').textContent = STATUS_MSG[status] || `HTTP ${status}`;
+
+    if (method === 'GET' && Array.isArray(data)) {
+      renderTable(data);
+    } else {
+      renderSingle(status, data, id);
+    }
+  }
+
+  function renderTable(users) {
+    document.getElementById('responseBody').style.display = 'none';
+    const wrap = document.getElementById('tableWrap');
+    const tbody = document.getElementById('userTableBody');
+    tbody.innerHTML = '';
+
+    users.forEach(u => {
+      const tr = document.createElement('tr');
+      tr.innerHTML = `
+        <td class="id-cell">${u.id}</td>
+        <td>${u.name}</td>
+        <td>${u.username}</td>
+        <td class="email-cell">${u.email}</td>
+        <td>${u.address?.city ?? '—'}</td>
+      `;
+      tbody.appendChild(tr);
+    });
+
+    wrap.style.display = 'block';
+  }
+
+  function renderSingle(status, data, id) {
+    document.getElementById('tableWrap').style.display = 'none';
+    const body = document.getElementById('responseBody');
+    body.style.display = 'block';
+    body.innerHTML = '';
+
+    if (method === 'DELETE' && status === 200) {
+      body.innerHTML = `<div class="row"><span class="val">User ${id} deleted successfully.</span></div>`;
+      return;
+    }
+
+    if (!data) {
+      body.innerHTML = `<span class="placeholder">No body returned.</span>`;
+      return;
+    }
+
+    const d = data;
+    [
+      ['ID', d.id ?? id],
+      ['Name', d.name ?? document.getElementById('fName').value],
+      ['Username', d.username ?? document.getElementById('fUsername').value],
+      ['Email', d.email ?? document.getElementById('fEmail').value],
+      ['Address', d.address?.city ?? document.getElementById('fAddress').value],
+    ].forEach(([k, v]) => {
+      const row = document.createElement('div');
+      row.className = 'row';
+      row.innerHTML = `<span class="key">${k}:</span><span class="val">${v ?? '—'}</span>`;
+      body.appendChild(row);
+    });
+  }
+
+  // Auto-fetch on load
+  updateUI();
+  sendRequest();
+</script>
+</body>
+</html>

@@ -1,0 +1,85 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>REST API Tester</title>
+<link rel="stylesheet" href="activity.css">
+</head>
+<body>
+
+<div class="card">
+  <div class="card-header">
+    REST API Tester
+    <span class="url-text" id="urlDisplay">jsonplaceholder.typicode.com/users</span>
+  </div>
+
+  <div class="methods">
+    <button class="method-btn active" data-method="GET">GET</button>
+    <button class="method-btn" data-method="POST">POST</button>
+    <button class="method-btn" data-method="PUT">PUT</button>
+    <button class="method-btn" data-method="PATCH">PATCH</button>
+    <button class="method-btn" data-method="DELETE">DELETE</button>
+  </div>
+
+  <div class="fields">
+    <div class="field" id="idRow" style="display:none">
+      <label>id</label>
+      <input id="fId" type="number" value="1" min="1" max="10">
+    </div>
+    <div class="field" id="nameRow" style="display:none">
+      <label>name</label>
+      <input id="fName" value="Joie">
+    </div>
+    <div class="field" id="usernameRow" style="display:none">
+      <label>username</label>
+      <input id="fUsername" value="sample-user">
+    </div>
+    <div class="field" id="emailRow" style="display:none">
+      <label>email</label>
+      <input id="fEmail" value="joie@sample.com">
+    </div>
+    <div class="field" id="addressRow" style="display:none">
+      <label>address</label>
+      <input id="fAddress" value="Bulacan">
+    </div>
+    <p id="getNote" style="font-size:0.75rem;color:#aaa;padding: 4px 0 0 75px;">Fetches all users automatically.</p>
+  </div>
+
+  <div class="send-row">
+    <button id="sendBtn" onclick="sendRequest()">Send</button>
+  </div>
+
+  <div class="divider"></div>
+
+  <div class="response">
+    <div class="response-row">
+      <span class="status-badge" id="statusBadge">—</span>
+      <span class="status-text" id="statusText">Waiting for request</span>
+    </div>
+    <!-- Single record response (POST/PUT/PATCH/DELETE) -->
+    <div class="response-body" id="responseBody" style="display:none">
+      <span class="placeholder">Response will appear here...</span>
+    </div>
+  </div>
+
+  <!-- User table (GET only) -->
+  <div class="table-wrap" id="tableWrap" style="display:none">
+    <table>
+      <thead>
+        <tr>
+          <th>ID</th>
+          <th>Name</th>
+          <th>Username</th>
+          <th>Email</th>
+          <th>City</th>
+        </tr>
+      </thead>
+      <tbody id="userTableBody"></tbody>
+    </table>
+  </div>
+</div>
+
+<script src="activity.js"></script>
+</body>
+</html>
